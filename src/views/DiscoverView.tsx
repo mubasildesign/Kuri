@@ -1,6 +1,30 @@
 import { useMemo, useState, type FormEvent } from "react";
+import { ExternalLink, Eye, EyeOff, MapPinned, Search } from "lucide-react";
+import { ChoiceSelect } from "@/components/ChoiceSelect";
+import { PageHeader } from "@/components/PageHeader";
+import { TierBadge } from "@/components/TierBadge";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
 import { SEARCH_CATEGORIES, MAPS_DEMO_KEY_URL } from "../constants";
-import { TierBadge } from "../components/TierBadge";
 import { useToast } from "../hooks/useToast";
 import type { AreasByCity, Lead, PlaceResult } from "../types";
 import {
@@ -9,11 +33,7 @@ import {
   isProspectPresence,
   searchPlacesPage,
 } from "../utils/places";
-import {
-  computePriorityScore,
-  formatScore,
-  getTier,
-} from "../utils/scoring";
+import { computePriorityScore, formatScore, getTier } from "../utils/scoring";
 
 interface DiscoverViewProps {
   activeCity: string;
@@ -38,16 +58,14 @@ export function DiscoverView({
   const terms = SEARCH_CATEGORIES[category] ?? [];
   const [term, setTerm] = useState(terms[0] ?? "restaurants");
   const areas = areasByCity[activeCity] ?? [];
-  const [area, setArea] = useState("");
+  const [area, setArea] = useState("all");
   const [keyDraft, setKeyDraft] = useState(placesApiKey);
   const [showKey, setShowKey] = useState(false);
   const [prospectsOnly, setProspectsOnly] = useState(true);
   const [loading, setLoading] = useState(false);
   const [pageLoading, setPageLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  /** Cached Places pages (max 20 each). */
   const [pages, setPages] = useState<PlaceResult[][]>([]);
-  /** Token after each loaded page, used to fetch the next. */
   const [tokensAfter, setTokensAfter] = useState<(string | null)[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [lastQuery, setLastQuery] = useState("");
@@ -64,7 +82,6 @@ export function DiscoverView({
     [leads, activeCity],
   );
 
-  // Keep term valid when category changes
   const [prevCategory, setPrevCategory] = useState(category);
   if (prevCategory !== category) {
     setPrevCategory(category);
@@ -72,15 +89,14 @@ export function DiscoverView({
     setTerm(nextTerms[0] ?? "");
   }
 
-  // Keep draft in sync when cloud settings hydrate
   const [prevKey, setPrevKey] = useState(placesApiKey);
   if (prevKey !== placesApiKey) {
     setPrevKey(placesApiKey);
     setKeyDraft(placesApiKey);
   }
 
-  const hasNextToken =
-    pages.length > 0 && Boolean(tokensAfter[pages.length - 1]);
+  const selectedArea = area === "all" ? "" : area;
+  const hasNextToken = pages.length > 0 && Boolean(tokensAfter[pages.length - 1]);
   const totalPagesKnown = pages.length + (hasNextToken ? 1 : 0);
 
   const visible = useMemo(() => {
@@ -106,7 +122,7 @@ export function DiscoverView({
       onPlacesApiKeyChange(key);
     }
 
-    const query = buildSearchQuery(term, activeCity, area || undefined);
+    const query = buildSearchQuery(term, activeCity, selectedArea || undefined);
     setLoading(true);
     setError(null);
     setLastQuery(query);
@@ -133,14 +149,10 @@ export function DiscoverView({
 
   async function goToPage(pageNum: number) {
     if (pageNum < 1 || pageLoading || loading) return;
-
-    // Already cached
     if (pageNum <= pages.length) {
       setCurrentPage(pageNum);
       return;
     }
-
-    // Only allow fetching the immediate next uncached page
     if (pageNum !== pages.length + 1) return;
     const token = tokensAfter[pages.length - 1];
     if (!token || !activeKey || !lastQuery) return;
@@ -192,170 +204,176 @@ export function DiscoverView({
 
   function openMapsFallback() {
     const q = encodeURIComponent(
-      buildSearchQuery(term, activeCity, area || undefined),
+      buildSearchQuery(term, activeCity, selectedArea || undefined),
     );
-    window.open(`https://www.google.com/maps/search/?api=1&query=${q}`, "_blank");
+    window.open(
+      `https://www.google.com/maps/search/?api=1&query=${q}`,
+      "_blank",
+    );
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <div>
-        <h2 className="text-2xl font-semibold text-ink">Discover leads</h2>
-        <p className="mt-1 text-sm text-muted">
-          Search Google Places for{" "}
-          <span className="font-medium text-accent">{activeCity}</span>, spot
-          weak digital presence, and add growth-ready leads to your pipeline.
-        </p>
-      </div>
+    <div className="mx-auto flex max-w-4xl flex-col gap-6">
+      <PageHeader
+        title="Discover leads"
+        description={
+          <>
+            Search Google Places for{" "}
+            <span className="font-medium text-foreground">{activeCity}</span>,
+            spot weak digital presence, and add growth-ready leads.
+          </>
+        }
+      />
 
-      <section className="rounded-xl border border-border bg-surface p-4">
-        <h3 className="font-semibold text-ink">Google Places API key</h3>
-        <p className="mt-1 text-sm text-muted">
-          Stored only in this browser. Use a demo key for a quick trial, or
-          create your own key with{" "}
-          <strong>Places API (New)</strong> enabled and HTTP referrer
-          restrictions for localhost / your domain.
-        </p>
-
-        <div className="mt-3 flex flex-wrap gap-2">
-          <input
-            type={showKey ? "text" : "password"}
-            value={keyDraft}
-            onChange={(e) => setKeyDraft(e.target.value)}
-            placeholder="AIza…"
-            className="min-w-[16rem] flex-1 rounded-lg border border-border px-3 py-2 text-sm outline-none focus:border-accent"
-            autoComplete="off"
-          />
-          <button
-            type="button"
-            onClick={() => setShowKey((s) => !s)}
-            className="rounded-lg border border-border px-3 py-2 text-sm text-muted"
-          >
-            {showKey ? "Hide" : "Show"}
-          </button>
-          <button
-            type="button"
-            onClick={persistKey}
-            className="rounded-lg bg-accent px-3 py-2 text-sm font-medium text-on-accent hover:bg-accent-hover"
-          >
-            Save key
-          </button>
-        </div>
-
-        <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sm text-muted">
-          <li>
-            Get a free{" "}
-            <a
-              href={MAPS_DEMO_KEY_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="font-medium text-accent underline-offset-2 hover:underline"
-            >
-              Google Maps demo API key
-            </a>
-            .
-          </li>
-          <li>Paste the key above, save it, and start searching local businesses.</li>
-        </ol>
-
-        <p className="mt-2 text-xs text-muted">
-          No key yet? Use <strong>Open in Google Maps</strong> below, then add
-          leads manually in Leads.
-        </p>
-      </section>
-
-      <form
-        onSubmit={runSearch}
-        className="space-y-3 rounded-xl border border-border bg-surface p-4"
-      >
-        <div className="grid gap-3 sm:grid-cols-3">
-          <label className="block text-xs font-medium text-muted">
-            Category
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm font-normal text-ink outline-none focus:border-accent"
-            >
-              {categories.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block text-xs font-medium text-muted">
-            Search term
-            <select
-              value={term}
-              onChange={(e) => setTerm(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm font-normal text-ink outline-none focus:border-accent"
-            >
-              {terms.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block text-xs font-medium text-muted">
-            Area (optional)
-            <select
-              value={area}
-              onChange={(e) => setArea(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm font-normal text-ink outline-none focus:border-accent"
-            >
-              <option value="">Whole city</option>
-              {areas.map((a) => (
-                <option key={a} value={a}>
-                  {a}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="submit"
-            disabled={loading}
-            className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
-          >
-            {loading ? "Searching…" : "Search Places"}
-          </button>
-          <button
-            type="button"
-            onClick={openMapsFallback}
-            className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-ink hover:border-accent"
-          >
-            Open in Google Maps
-          </button>
-          <label className="flex items-center gap-2 text-sm text-muted">
-            <input
-              type="checkbox"
-              checked={prospectsOnly}
-              onChange={(e) => setProspectsOnly(e.target.checked)}
-              className="accent-accent"
+      <Card>
+        <CardHeader>
+          <CardTitle>Google Places API key</CardTitle>
+          <CardDescription>
+            Saved with your account. Use a demo key for a trial, or your own
+            key with Places API (New) and referrer restrictions.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Input
+              type={showKey ? "text" : "password"}
+              value={keyDraft}
+              onChange={(e) => setKeyDraft(e.target.value)}
+              placeholder="AIza…"
+              autoComplete="off"
+              aria-label="Google Places API key"
             />
-            Prospects only (no real website)
-          </label>
-        </div>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setShowKey((s) => !s)}
+            >
+              {showKey ? (
+                <EyeOff data-icon="inline-start" />
+              ) : (
+                <Eye data-icon="inline-start" />
+              )}
+              {showKey ? "Hide" : "Show"}
+            </Button>
+            <Button type="button" onClick={persistKey}>
+              Save key
+            </Button>
+          </div>
+          <ol className="flex list-decimal flex-col gap-1 pl-5 text-sm text-muted-foreground">
+            <li>
+              Get a free{" "}
+              <a
+                href={MAPS_DEMO_KEY_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="font-medium text-primary underline-offset-4 hover:underline"
+              >
+                Google Maps demo API key
+              </a>
+              .
+            </li>
+            <li>Paste it above, save it, then search local businesses.</li>
+          </ol>
+        </CardContent>
+      </Card>
 
-        {lastQuery && (
-          <p className="text-xs text-muted">
-            Query: <code className="text-ink">{lastQuery}</code>
-          </p>
-        )}
-        {error && (
-          <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
-            {error}
-          </p>
-        )}
-      </form>
+      <Card>
+        <CardHeader>
+          <CardTitle>Search</CardTitle>
+          <CardDescription>
+            No key yet? Open Google Maps, then add the useful businesses in
+            Leads.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={runSearch} className="flex flex-col gap-4">
+            <FieldGroup>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <Field>
+                  <FieldLabel>Category</FieldLabel>
+                  <ChoiceSelect
+                    ariaLabel="Category"
+                    value={category}
+                    onValueChange={setCategory}
+                    options={categories.map((item) => ({
+                      value: item,
+                      label: item,
+                    }))}
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel>Search term</FieldLabel>
+                  <ChoiceSelect
+                    ariaLabel="Search term"
+                    value={term}
+                    onValueChange={setTerm}
+                    options={terms.map((item) => ({
+                      value: item,
+                      label: item,
+                    }))}
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel>Area</FieldLabel>
+                  <ChoiceSelect
+                    ariaLabel="Area"
+                    value={area}
+                    onValueChange={setArea}
+                    options={[
+                      { value: "all", label: "Whole city" },
+                      ...areas.map((item) => ({ value: item, label: item })),
+                    ]}
+                  />
+                </Field>
+              </div>
+            </FieldGroup>
 
-      <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <Button type="submit" disabled={loading}>
+                {loading ? (
+                  <Spinner data-icon="inline-start" />
+                ) : (
+                  <Search data-icon="inline-start" />
+                )}
+                {loading ? "Searching" : "Search Places"}
+              </Button>
+              <Button type="button" variant="outline" onClick={openMapsFallback}>
+                <ExternalLink data-icon="inline-start" />
+                Open in Google Maps
+              </Button>
+              <Field orientation="horizontal" className="w-auto">
+                <Checkbox
+                  id="prospects-only"
+                  checked={prospectsOnly}
+                  onCheckedChange={(checked) =>
+                    setProspectsOnly(checked === true)
+                  }
+                />
+                <FieldLabel htmlFor="prospects-only">
+                  Prospects only
+                </FieldLabel>
+              </Field>
+            </div>
+
+            {lastQuery && (
+              <p className="text-xs text-muted-foreground">
+                Query: <span className="font-medium text-foreground">{lastQuery}</span>
+              </p>
+            )}
+            {error && (
+              <Alert variant="destructive">
+                <AlertTitle>Search failed</AlertTitle>
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
+          </form>
+        </CardContent>
+      </Card>
+
+      <div className="flex flex-col gap-3">
         {pages.length > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm text-muted">
+            <p className="text-sm text-muted-foreground">
               Page {currentPage}
               {totalPagesKnown > 1
                 ? ` of ${hasNextToken ? `${pages.length}+` : pages.length}`
@@ -366,16 +384,42 @@ export function DiscoverView({
               {" · 20 per page"}
             </p>
             {pageLoading && (
-              <p className="text-sm text-muted">Loading page…</p>
+              <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+                <Spinner />
+                Loading page
+              </span>
             )}
           </div>
         )}
 
         {visible.length === 0 && (pages[currentPage - 1]?.length ?? 0) > 0 && (
-          <p className="rounded-xl border border-border bg-surface p-4 text-sm text-muted">
-            Every result on this page already has a website. Uncheck
-            &quot;Prospects only&quot; to see them, or try another page/term.
-          </p>
+          <Empty>
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <MapPinned />
+              </EmptyMedia>
+              <EmptyTitle>No prospects on this page</EmptyTitle>
+              <EmptyDescription>
+                Every result already has a website. Turn off Prospects only, or
+                try another page.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        )}
+
+        {pages.length === 0 && !loading && !error && (
+          <Empty>
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <Search />
+              </EmptyMedia>
+              <EmptyTitle>Search to fill the pipeline</EmptyTitle>
+              <EmptyDescription>
+                Pick a category and term, then add the businesses with a weak
+                digital presence.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         )}
 
         {visible.map((place) => {
@@ -385,113 +429,93 @@ export function DiscoverView({
             addedIds.has(place.placeId) ||
             existingNames.has(place.name.trim().toLowerCase());
           return (
-            <article
-              key={place.placeId}
-              className="rounded-xl border border-border bg-surface p-4"
-            >
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="font-semibold text-ink">{place.name}</h3>
-                    <TierBadge tier={tier} />
-                    <span className="rounded-full border border-border bg-surface-muted px-2 py-0.5 text-xs text-muted">
-                      {place.presence}
-                    </span>
-                  </div>
-                  {place.address && (
-                    <p className="mt-1 text-sm text-muted">{place.address}</p>
-                  )}
-                  <p className="mt-1 text-xs text-muted">
-                    {place.rating != null && <>★ {place.rating} · </>}
-                    {place.reviews != null && <>{place.reviews} reviews · </>}
-                    Score {formatScore(score)}
-                    {place.phone && <> · {place.phone}</>}
-                  </p>
+            <Card key={place.placeId} size="sm">
+              <CardHeader>
+                <CardTitle className="flex flex-wrap items-center gap-2">
+                  {place.name}
+                  <TierBadge tier={tier} />
+                  <Badge variant="outline">{place.presence}</Badge>
+                </CardTitle>
+                <CardDescription>
+                  {place.address ? `${place.address} · ` : ""}
+                  {place.rating != null ? `${place.rating} stars · ` : ""}
+                  {place.reviews != null ? `${place.reviews} reviews · ` : ""}
+                  Score {formatScore(score)}
+                  {place.phone ? ` · ${place.phone}` : ""}
+                </CardDescription>
+                <div className="flex flex-wrap gap-2">
                   {place.website && (
                     <a
                       href={place.website}
                       target="_blank"
                       rel="noreferrer"
-                      className="mt-1 inline-block text-xs text-accent hover:underline"
+                      className="text-xs text-primary underline-offset-4 hover:underline"
                     >
                       {place.website}
                     </a>
                   )}
                 </div>
-                <div className="flex shrink-0 flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2">
                   {place.mapsUrl && (
-                    <a
-                      href={place.mapsUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-ink hover:border-accent"
-                    >
-                      Maps
-                    </a>
+                    <Button variant="outline" size="sm" asChild>
+                      <a href={place.mapsUrl} target="_blank" rel="noreferrer">
+                        <MapPinned data-icon="inline-start" />
+                        Maps
+                      </a>
+                    </Button>
                   )}
-                  <button
-                    type="button"
+                  <Button
+                    size="sm"
                     disabled={already}
                     onClick={() => addPlace(place)}
-                    className="rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-on-accent hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {already ? "Added" : "Add lead"}
-                  </button>
+                  </Button>
                 </div>
-              </div>
-            </article>
+              </CardHeader>
+            </Card>
           );
         })}
 
         {totalPagesKnown > 1 && (
           <nav
-            className="flex flex-wrap items-center justify-center gap-1.5 pt-3"
+            className="flex flex-wrap items-center justify-center gap-2 pt-2"
             aria-label="Results pages"
           >
-            <button
+            <Button
               type="button"
+              variant="outline"
               disabled={currentPage <= 1 || pageLoading}
               onClick={() => goToPage(currentPage - 1)}
-              className="rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium text-ink transition-colors hover:border-accent disabled:cursor-not-allowed disabled:opacity-40"
             >
               Prev
-            </button>
+            </Button>
             {Array.from({ length: totalPagesKnown }, (_, i) => i + 1).map(
-              (n) => {
-                const active = n === currentPage;
-                const cached = n <= pages.length;
-                return (
-                  <button
-                    key={n}
-                    type="button"
-                    disabled={pageLoading}
-                    onClick={() => goToPage(n)}
-                    aria-current={active ? "page" : undefined}
-                    className={`min-w-10 rounded-lg border px-3 py-2 text-sm font-medium transition-colors disabled:opacity-60 ${
-                      active
-                        ? "border-accent bg-accent text-on-accent"
-                        : cached
-                          ? "border-border bg-surface text-ink hover:border-accent"
-                          : "border-dashed border-border bg-surface-muted text-muted hover:border-accent hover:text-accent"
-                    }`}
-                  >
-                    {n}
-                  </button>
-                );
-              },
+              (n) => (
+                <Button
+                  key={n}
+                  type="button"
+                  variant={n === currentPage ? "default" : "outline"}
+                  disabled={pageLoading}
+                  onClick={() => goToPage(n)}
+                  aria-current={n === currentPage ? "page" : undefined}
+                >
+                  {n}
+                </Button>
+              ),
             )}
-            <button
+            <Button
               type="button"
+              variant="outline"
               disabled={
                 pageLoading ||
                 currentPage >= totalPagesKnown ||
                 (currentPage >= pages.length && !hasNextToken)
               }
               onClick={() => goToPage(currentPage + 1)}
-              className="rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium text-ink transition-colors hover:border-accent disabled:cursor-not-allowed disabled:opacity-40"
             >
               Next
-            </button>
+            </Button>
           </nav>
         )}
       </div>

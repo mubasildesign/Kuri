@@ -1,33 +1,144 @@
 @import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap");
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
 
 /*
-  Palette
-  - Watermelon   #ED254E  → accent / primary CTA
-  - Royal Gold   #F9DC5C  → secondary highlight
-  - Mint Cream   #F4FFFD  → page background
-  - Prussian Blue #011936 → ink / headings / sidebar
+  Kuri
+  Warm paper, deep ink, and a clay accent for actions and Hot marks.
 */
 
-@theme {
-  --color-page: #f4fffd;
-  --color-surface: #ffffff;
-  --color-surface-muted: #e8f4f1;
-  --color-ink: #011936;
-  --color-muted: #4a5a6e;
-  --color-border: #d0d8e2;
-  --color-accent: #ed254e;
-  --color-accent-hover: #c91d40;
-  --color-gold: #f9dc5c;
-  --color-gold-soft: #fdf6d0;
-  --color-on-accent: #ffffff;
-  --color-on-ink: #f4fffd;
-
+@theme inline {
+  --font-heading: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --color-gold: #c4a15a;
+  --color-clay: #b54432;
+  --color-teal: #1f6f66;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-* {
-  box-sizing: border-box;
+:root {
+  --background: #f6f3ec;
+  --foreground: #1a2332;
+  --card: #fffdf9;
+  --card-foreground: #1a2332;
+  --popover: #fffdf9;
+  --popover-foreground: #1a2332;
+  --primary: #b54432;
+  --primary-foreground: #fff8f5;
+  --secondary: #efe4c8;
+  --secondary-foreground: #6a4a16;
+  --muted: #f3eee6;
+  --muted-foreground: #6d645c;
+  --accent: #f8e4dc;
+  --accent-foreground: #8c2f22;
+  --destructive: #9f1239;
+  --border: #e6dfd4;
+  --input: #e6dfd4;
+  --ring: #b54432;
+  --chart-1: #b54432;
+  --chart-2: #c4a15a;
+  --chart-3: #1f6f66;
+  --chart-4: #1a2332;
+  --chart-5: #9f1239;
+  --radius: 0.7rem;
+  --sidebar: #fbf7f1;
+  --sidebar-foreground: #1a2332;
+  --sidebar-primary: #b54432;
+  --sidebar-primary-foreground: #fff8f5;
+  --sidebar-accent: #f8e4dc;
+  --sidebar-accent-foreground: #8c2f22;
+  --sidebar-border: #eadfd2;
+  --sidebar-ring: #b54432;
+}
+
+.dark {
+  --background: #161311;
+  --foreground: #f7f1ea;
+  --card: #221c19;
+  --card-foreground: #f7f1ea;
+  --popover: #221c19;
+  --popover-foreground: #f7f1ea;
+  --primary: #e08a74;
+  --primary-foreground: #2a1210;
+  --secondary: #3d3120;
+  --secondary-foreground: #f3e6c8;
+  --muted: #2a241f;
+  --muted-foreground: #c4b8ae;
+  --accent: #3a241f;
+  --accent-foreground: #f6c7bb;
+  --destructive: #fb7185;
+  --border: rgb(247 241 234 / 12%);
+  --input: rgb(247 241 234 / 16%);
+  --ring: #e08a74;
+  --chart-1: #e08a74;
+  --chart-2: #e7d7b1;
+  --chart-3: #5eead4;
+  --chart-4: #f7f1ea;
+  --chart-5: #fb7185;
+  --sidebar: #1c1714;
+  --sidebar-foreground: #f7f1ea;
+  --sidebar-primary: #e08a74;
+  --sidebar-primary-foreground: #2a1210;
+  --sidebar-accent: #3a241f;
+  --sidebar-accent-foreground: #f6c7bb;
+  --sidebar-border: rgb(247 241 234 / 12%);
+  --sidebar-ring: #e08a74;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  html {
+    @apply font-sans;
+  }
 }
 
 html,
@@ -38,71 +149,50 @@ body,
 
 body {
   margin: 0;
-  font-family: var(--font-sans);
-  background: var(--color-page);
-  color: var(--color-ink);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
-}
-
-button,
-input,
-select,
-textarea {
-  font: inherit;
-}
-
-button,
-[role="button"],
-a {
-  cursor: pointer;
+  text-rendering: optimizeLegibility;
 }
 
 button {
   touch-action: manipulation;
 }
 
-button:not(:disabled):active {
-  transform: scale(0.985);
-}
-
-input,
-select,
-textarea {
-  transition:
-    border-color 180ms ease,
-    box-shadow 180ms ease,
-    background-color 180ms ease;
-}
-
-input:focus,
-select:focus,
-textarea:focus {
-  box-shadow: 0 0 0 3px rgb(237 37 78 / 0.08);
-}
-
-main section,
-main article {
-  box-shadow: 0 1px 2px rgb(1 25 54 / 0.03);
-}
-
-main h2 {
-  letter-spacing: -0.025em;
-}
-
 ::selection {
-  background: var(--color-gold);
-  color: var(--color-ink);
+  background: #f8e4dc;
+  color: var(--foreground);
+}
+
+[data-sidebar="menu-button"],
+[data-sidebar="menu-button"]:focus,
+[data-sidebar="menu-button"]:focus-visible {
+  box-shadow: none;
+}
+
+[data-slot="card"] {
+  border: 1px solid var(--border);
+  --tw-ring-shadow: 0 0 #0000;
+}
+
+.sheet-field {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.sheet-field:hover {
+  background: var(--muted);
+}
+
+.sheet-field:focus,
+.sheet-field:focus-visible {
+  border-color: var(--ring);
+  background: var(--card);
 }
 
 * {
-  scrollbar-color: rgb(74 90 110 / 0.35) transparent;
+  scrollbar-color: rgb(74 90 110 / 35%) transparent;
   scrollbar-width: thin;
-}
-
-:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -112,5 +202,6 @@ main h2 {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

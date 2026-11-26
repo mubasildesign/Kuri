@@ -3,8 +3,14 @@ import { Header } from "./components/Header";
 import { ManageCitiesModal } from "./components/ManageCitiesModal";
 import { MobileTabBar } from "./components/MobileTabBar";
 import { Sidebar } from "./components/Sidebar";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Skeleton } from "@/components/ui/skeleton";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "./hooks/AuthProvider";
 import { ToastProvider } from "./hooks/ToastProvider";
+import { PREVIEW_USER_ID } from "./lib/firebase";
+import { createPreviewLeads } from "./preview/sampleLeads";
 import type { AreasByCity, Lead, ViewId } from "./types";
 import {
   DEFAULT_CITIES,
@@ -37,8 +43,21 @@ function emptySettings(displayName: string): UserSettings {
   };
 }
 
+function BootScreen({ label }: { label: string }) {
+  return (
+    <div className="grid min-h-dvh place-items-center bg-background px-6">
+      <div className="flex w-full max-w-sm flex-col gap-3">
+        <Skeleton className="h-8 w-32" />
+        <Skeleton className="h-4 w-full" />
+        <p className="text-sm text-muted-foreground">{label}</p>
+      </div>
+    </div>
+  );
+}
+
 function AppInner() {
   const { user, ready } = useAuth();
+  const preview = user?.uid === PREVIEW_USER_ID;
   const [dataReady, setDataReady] = useState(false);
   const [cities, setCities] = useState<string[]>(() =>
     mergeCitiesWithDefaults(null),
@@ -53,7 +72,6 @@ function AppInner() {
   const [placesApiKey, setPlacesApiKey] = useState("");
   const [view, setView] = useState<ViewId>("dashboard");
   const [manageOpen, setManageOpen] = useState(false);
-  const [mobileNav, setMobileNav] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
 
   const hydrateDone = useRef(false);
@@ -61,11 +79,23 @@ function AppInner() {
   const leadsRef = useRef(leads);
   leadsRef.current = leads;
 
-  // Load + subscribe when signed in
   useEffect(() => {
     if (!user) {
       setDataReady(false);
       hydrateDone.current = false;
+      return;
+    }
+
+    if (user.uid === PREVIEW_USER_ID) {
+      const settings = emptySettings(user.name);
+      setCities(settings.cities);
+      setAreasByCity(settings.areas);
+      setActiveCity(settings.activeCity);
+      setPlacesApiKey("");
+      setLeads(createPreviewLeads());
+      setSyncError(null);
+      hydrateDone.current = false;
+      setDataReady(true);
       return;
     }
 
@@ -125,9 +155,10 @@ function AppInner() {
     };
   }, [user]);
 
-  // Debounced settings sync
   useEffect(() => {
-    if (!user || !hydrateDone.current || applyingRemote.current) return;
+    if (!user || preview || !hydrateDone.current || applyingRemote.current) {
+      return;
+    }
     const settings: UserSettings = {
       cities,
       areas: areasByCity,
@@ -143,11 +174,12 @@ function AppInner() {
       });
     }, 400);
     return () => window.clearTimeout(id);
-  }, [user, cities, areasByCity, activeCity, placesApiKey]);
+  }, [user, preview, cities, areasByCity, activeCity, placesApiKey]);
 
-  // Debounced leads sync
   useEffect(() => {
-    if (!user || !hydrateDone.current || applyingRemote.current) return;
+    if (!user || preview || !hydrateDone.current || applyingRemote.current) {
+      return;
+    }
     const id = window.setTimeout(() => {
       void syncUserLeads(user.uid, leadsRef.current).catch((error) => {
         setSyncError(
@@ -156,7 +188,7 @@ function AppInner() {
       });
     }, 500);
     return () => window.clearTimeout(id);
-  }, [user, leads]);
+  }, [user, preview, leads]);
 
   const handleActiveCityChange = useCallback((city: string) => {
     setActiveCity(city);
@@ -197,109 +229,100 @@ function AppInner() {
     });
   }, []);
 
-  if (!ready) {
-    return (
-      <div className="grid min-h-dvh place-items-center bg-page text-sm text-muted">
-        Checking account…
-      </div>
-    );
-  }
-
-  if (!user) {
-    return <LoginView />;
-  }
-
-  if (!dataReady) {
-    return (
-      <div className="grid min-h-dvh place-items-center bg-page text-sm text-muted">
-        Loading your workspace…
-      </div>
-    );
-  }
+  if (!ready) return <BootScreen label="Checking account…" />;
+  if (!user) return <LoginView />;
+  if (!dataReady) return <BootScreen label="Loading your workspace…" />;
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-page">
-      <a
-        href="#main-content"
-        className="absolute left-4 top-4 z-50 -translate-y-16 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-on-accent transition focus:translate-y-0"
-      >
-        Skip to content
-      </a>
-      {syncError && (
-        <div className="border-b border-accent/30 bg-[#FDEBEC] px-4 py-2 text-center text-xs text-accent sm:text-sm">
-          Sync issue: {syncError}
-        </div>
-      )}
-      <Header
-        cities={cities}
-        activeCity={activeCity}
-        onActiveCityChange={handleActiveCityChange}
-        onManageCities={() => setManageOpen(true)}
-        mobileNavOpen={mobileNav}
-        onToggleMobileNav={() => setMobileNav((open) => !open)}
-      />
-      <div className="flex min-h-0 flex-1 overflow-hidden">
+    <TooltipProvider>
+      <SidebarProvider className="h-dvh min-h-0 overflow-hidden">
         <Sidebar
           activeView={view}
           onNavigate={setView}
-          mobileOpen={mobileNav}
-          onCloseMobile={() => setMobileNav(false)}
+          preview={preview}
         />
-        <main
-          id="main-content"
-          className="min-w-0 flex-1 overflow-y-auto overscroll-contain p-4 pb-[calc(4.5rem+env(safe-area-inset-bottom))] sm:p-6 lg:p-8 lg:pb-8"
-        >
-          {view === "dashboard" && (
-            <DashboardView
-              leads={leads}
-              activeCity={activeCity}
-              onOpenLeads={() => setView("tracker")}
-              onOpenGuide={() => setView("guide")}
-            />
+        <SidebarInset className="min-h-0 overflow-hidden">
+          <a
+            href="#main-content"
+            className="absolute left-4 top-4 z-50 -translate-y-16 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground focus:translate-y-0"
+          >
+            Skip to content
+          </a>
+          {preview && (
+            <p className="border-b bg-muted px-4 py-1.5 text-center text-xs text-muted-foreground">
+              Local preview. Sample leads only, nothing is saved until Firebase
+              is configured.
+            </p>
           )}
-          {view === "guide" && <GuideView activeCity={activeCity} />}
-          {view === "discover" && (
-            <DiscoverView
-              activeCity={activeCity}
-              areasByCity={areasByCity}
-              leads={leads}
-              placesApiKey={placesApiKey}
-              onPlacesApiKeyChange={setPlacesApiKey}
-              onAddLead={(lead) => setLeads((prev) => [lead, ...prev])}
-            />
+          {syncError && (
+            <Alert variant="destructive" className="rounded-none border-x-0">
+              <AlertTitle>Sync issue</AlertTitle>
+              <AlertDescription>{syncError}</AlertDescription>
+            </Alert>
           )}
-          {view === "maps" && (
-            <MapsSearchesView
-              activeCity={activeCity}
-              areasByCity={areasByCity}
-              onAreasChange={setAreasByCity}
-            />
-          )}
-          {view === "tracker" && (
-            <TargetTrackerView
-              leads={leads}
+          <Header
+            cities={cities}
+            activeCity={activeCity}
+            onActiveCityChange={handleActiveCityChange}
+            onManageCities={() => setManageOpen(true)}
+            onOpenGuide={() => setView("guide")}
+          />
+          <div
+            id="main-content"
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 pb-[calc(4.75rem+env(safe-area-inset-bottom))] sm:p-6 md:pb-8 lg:p-8"
+          >
+            {view === "dashboard" && (
+              <DashboardView
+                leads={leads}
+                activeCity={activeCity}
+                onOpenLeads={() => setView("tracker")}
+                onOpenGuide={() => setView("guide")}
+              />
+            )}
+            {view === "guide" && <GuideView activeCity={activeCity} />}
+            {view === "discover" && (
+              <DiscoverView
+                activeCity={activeCity}
+                areasByCity={areasByCity}
+                leads={leads}
+                placesApiKey={placesApiKey}
+                onPlacesApiKeyChange={setPlacesApiKey}
+                onAddLead={(lead) => setLeads((prev) => [lead, ...prev])}
+              />
+            )}
+            {view === "maps" && (
+              <MapsSearchesView
+                activeCity={activeCity}
+                areasByCity={areasByCity}
+                onAreasChange={setAreasByCity}
+              />
+            )}
+            {view === "tracker" && (
+              <TargetTrackerView
+                leads={leads}
+                cities={cities}
+                activeCity={activeCity}
+                onLeadsChange={setLeads}
+              />
+            )}
+            {view === "templates" && (
+              <TemplatesView activeCity={activeCity} leads={leads} />
+            )}
+          </div>
+          <MobileTabBar activeView={view} onNavigate={setView} />
+          {manageOpen && (
+            <ManageCitiesModal
               cities={cities}
               activeCity={activeCity}
-              onLeadsChange={setLeads}
+              onClose={() => setManageOpen(false)}
+              onAdd={addCity}
+              onRename={renameCity}
+              onRemove={removeCity}
             />
           )}
-          {view === "templates" && (
-            <TemplatesView activeCity={activeCity} leads={leads} />
-          )}
-        </main>
-      </div>
-      <MobileTabBar activeView={view} onNavigate={setView} />
-      {manageOpen && (
-        <ManageCitiesModal
-          cities={cities}
-          activeCity={activeCity}
-          onClose={() => setManageOpen(false)}
-          onAdd={addCity}
-          onRename={renameCity}
-          onRemove={removeCity}
-        />
-      )}
-    </div>
+        </SidebarInset>
+      </SidebarProvider>
+    </TooltipProvider>
   );
 }
 

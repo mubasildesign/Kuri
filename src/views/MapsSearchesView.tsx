@@ -1,4 +1,31 @@
 import { useMemo, useState, type FormEvent } from "react";
+import { Copy, Map } from "lucide-react";
+import { ChoiceSelect } from "@/components/ChoiceSelect";
+import { PageHeader } from "@/components/PageHeader";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { SEARCH_CATEGORIES } from "../constants";
 import { useToast } from "../hooks/useToast";
 import type { AreasByCity } from "../types";
@@ -12,23 +39,25 @@ interface MapsSearchesViewProps {
 function CopyButton({ text }: { text: string }) {
   const { toast } = useToast();
   return (
-    <button
+    <Button
       type="button"
+      variant="outline"
+      size="sm"
       onClick={async () => {
         await navigator.clipboard.writeText(text);
         toast("Copied");
       }}
-      className="shrink-0 rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-accent hover:bg-surface-muted"
     >
+      <Copy data-icon="inline-start" />
       Copy
-    </button>
+    </Button>
   );
 }
 
 function SearchRow({ query }: { query: string }) {
   return (
-    <li className="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface-muted/px-3 py-2">
-      <code className="min-w-0 flex-1 truncate text-sm text-ink">{query}</code>
+    <li className="flex items-center justify-between gap-3 rounded-lg border bg-card px-3 py-2">
+      <code className="min-w-0 flex-1 truncate text-sm">{query}</code>
       <CopyButton text={query} />
     </li>
   );
@@ -42,6 +71,8 @@ export function MapsSearchesView({
   const areas = areasByCity[activeCity] ?? [];
   const [newArea, setNewArea] = useState("");
   const [sweepTerm, setSweepTerm] = useState("restaurants");
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState("");
 
   const allTerms = useMemo(
     () => [...new Set(Object.values(SEARCH_CATEGORIES).flat())],
@@ -82,130 +113,189 @@ export function MapsSearchesView({
     });
   }
 
-  function renameArea(oldName: string) {
-    const next = prompt("Rename area", oldName)?.trim();
-    if (!next || next === oldName) return;
+  function commitRename() {
+    if (!renaming) return;
+    const next = renameValue.trim();
+    if (!next || next === renaming) {
+      setRenaming(null);
+      return;
+    }
     onAreasChange({
       ...areasByCity,
-      [activeCity]: areas.map((a) => (a === oldName ? next : a)),
+      [activeCity]: areas.map((a) => (a === renaming ? next : a)),
     });
+    setRenaming(null);
   }
 
+  const firstCategory = Object.keys(SEARCH_CATEGORIES)[0];
+
   return (
-    <div className="mx-auto max-w-4xl space-y-8">
-      <div>
-        <h2 className="text-2xl font-semibold text-ink">Maps Searches</h2>
-        <p className="mt-1 text-sm text-muted">
-          Ready-made Google Maps queries for{" "}
-          <span className="font-medium text-accent">{activeCity}</span>: local
-          shops to factories, transport, SaaS, and more. Copy, paste into Maps,
-          and flag weak digital presence.
-        </p>
-      </div>
+    <div className="mx-auto flex max-w-4xl flex-col gap-6">
+      <PageHeader
+        title="Maps searches"
+        description={
+          <>
+            Ready-made Google Maps queries for{" "}
+            <span className="font-medium text-foreground">{activeCity}</span>.
+            Copy one, paste it into Maps, and flag weak digital presence.
+          </>
+        }
+      />
 
-      {Object.entries(SEARCH_CATEGORIES).map(([category, terms]) => (
-        <section key={category} className="rounded-xl border border-border bg-surface p-4">
-          <h3 className="mb-3 font-semibold text-ink">{category}</h3>
-          <ul className="space-y-2">
-            {terms.map((term) => (
-              <SearchRow key={term} query={`${term} in ${activeCity}`} />
-            ))}
-          </ul>
-        </section>
-      ))}
+      <Accordion type="multiple" defaultValue={firstCategory ? [firstCategory] : []}>
+        {Object.entries(SEARCH_CATEGORIES).map(([category, terms]) => (
+          <AccordionItem key={category} value={category}>
+            <AccordionTrigger>
+              <span className="flex items-center gap-2">
+                {category}
+                <Badge variant="outline">{terms.length}</Badge>
+              </span>
+            </AccordionTrigger>
+            <AccordionContent>
+              <ul className="flex flex-col gap-2">
+                {terms.map((term) => (
+                  <SearchRow key={term} query={`${term} in ${activeCity}`} />
+                ))}
+              </ul>
+            </AccordionContent>
+          </AccordionItem>
+        ))}
+      </Accordion>
 
-      <section className="rounded-xl border border-border bg-surface p-4">
-        <h3 className="font-semibold text-ink">Areas in {activeCity}</h3>
-        <p className="mt-1 text-sm text-muted">
-          Localities for area-sweep searches. Trichy ships with seeds; other cities start empty.
-        </p>
-        <form onSubmit={addArea} className="mt-3 flex gap-2">
-          <input
-            value={newArea}
-            onChange={(e) => setNewArea(e.target.value)}
-            placeholder="Add locality…"
-            className="flex-1 rounded-lg border border-border px-3 py-2 text-sm outline-none focus:border-accent"
-          />
-          <button
-            type="submit"
-            className="rounded-lg bg-accent px-3 py-2 text-sm font-medium text-on-accent hover:bg-accent-hover"
-          >
-            Add
-          </button>
-        </form>
-        {areas.length === 0 ? (
-          <p className="mt-3 text-sm text-muted">No areas yet. Add a few localities.</p>
-        ) : (
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {areas.map((area) => (
-              <li
-                key={area}
-                className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface-muted px-2 py-1 text-sm"
-              >
-                <button
-                  type="button"
-                  onClick={() => renameArea(area)}
-                  className="text-ink hover:underline"
-                  title="Rename"
-                >
-                  {area}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => removeArea(area)}
-                  className="ml-1 text-muted hover:text-red-600"
-                  aria-label={`Remove ${area}`}
-                >
-                  ×
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section className="rounded-xl border border-border bg-surface p-4">
-        <h3 className="font-semibold text-ink">Area sweep</h3>
-        <p className="mt-1 text-sm text-muted">
-          Pick a term; generate <code className="text-xs">term in area city</code> for every
-          locality.
-        </p>
-        <select
-          value={sweepTerm}
-          onChange={(e) => setSweepTerm(e.target.value)}
-          className="mt-3 rounded-lg border border-border px-3 py-2 text-sm outline-none focus:border-accent"
-        >
-          {allTerms.map((term) => (
-            <option key={term} value={term}>
-              {term}
-            </option>
-          ))}
-        </select>
-        {areas.length === 0 ? (
-          <p className="mt-3 text-sm text-muted">Add areas above to enable sweeps.</p>
-        ) : (
-          <ul className="mt-3 space-y-2">
-            {areas.map((area) => (
-              <SearchRow
-                key={area}
-                query={`${sweepTerm} in ${area} ${activeCity}`}
+      <Card>
+        <CardHeader>
+          <CardTitle>Areas in {activeCity}</CardTitle>
+          <CardDescription>
+            Localities for area-sweep searches. Trichy ships with seeds; other
+            cities start empty.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          <form onSubmit={addArea} className="flex gap-2">
+            <Field className="flex-1">
+              <FieldLabel htmlFor="new-area" className="sr-only">
+                Locality
+              </FieldLabel>
+              <Input
+                id="new-area"
+                value={newArea}
+                onChange={(e) => setNewArea(e.target.value)}
+                placeholder="Add locality"
               />
+            </Field>
+            <Button type="submit">Add</Button>
+          </form>
+          {areas.length === 0 ? (
+            <Empty>
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <Map />
+                </EmptyMedia>
+                <EmptyTitle>No areas yet</EmptyTitle>
+                <EmptyDescription>
+                  Add a few localities to generate sweep queries.
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          ) : (
+            <ul className="flex flex-wrap gap-2">
+              {areas.map((area) => (
+                <li key={area}>
+                  {renaming === area ? (
+                    <form
+                      className="flex gap-2"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        commitRename();
+                      }}
+                    >
+                      <Input
+                        value={renameValue}
+                        onChange={(e) => setRenameValue(e.target.value)}
+                        aria-label={`Rename ${area}`}
+                        autoFocus
+                        className="w-40"
+                      />
+                      <Button type="submit" size="sm">
+                        Save
+                      </Button>
+                    </form>
+                  ) : (
+                    <Badge variant="outline" className="h-8 gap-1 px-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRenaming(area);
+                          setRenameValue(area);
+                        }}
+                      >
+                        {area}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeArea(area)}
+                        aria-label={`Remove ${area}`}
+                        className="text-muted-foreground"
+                      >
+                        ×
+                      </button>
+                    </Badge>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Area sweep</CardTitle>
+          <CardDescription>
+            Pick a term. Kuri builds one query for every locality.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          <ChoiceSelect
+            ariaLabel="Sweep term"
+            value={sweepTerm}
+            onValueChange={setSweepTerm}
+            options={allTerms.map((term) => ({ value: term, label: term }))}
+            triggerClassName="max-w-sm"
+          />
+          {areas.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Add areas above to enable sweeps.
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {areas.map((area) => (
+                <SearchRow
+                  key={area}
+                  query={`${sweepTerm} in ${area} ${activeCity}`}
+                />
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Google operators</CardTitle>
+          <CardDescription>
+            Open these in Google Search, not Maps, to find social-only
+            businesses.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ul className="flex flex-col gap-2">
+            {googleOps.map((query) => (
+              <SearchRow key={query} query={query} />
             ))}
           </ul>
-        )}
-      </section>
-
-      <section className="rounded-xl border border-border bg-surface p-4">
-        <h3 className="font-semibold text-ink">Google operators</h3>
-        <p className="mt-1 text-sm text-muted">
-          Open these in Google Search (not Maps) to find social-only businesses.
-        </p>
-        <ul className="mt-3 space-y-2">
-          {googleOps.map((q) => (
-            <SearchRow key={q} query={q} />
-          ))}
-        </ul>
-      </section>
+        </CardContent>
+      </Card>
     </div>
   );
 }

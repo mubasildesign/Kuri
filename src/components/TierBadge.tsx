@@ -1,12 +1,16 @@
+import { Badge } from "@/components/ui/badge";
 import type { Tier } from "../types";
-import { TIER_STYLES } from "../utils/scoring";
+
+const TIER_VARIANT: Record<
+  Tier,
+  "default" | "secondary" | "outline" | "ghost"
+> = {
+  Hot: "default",
+  Warm: "secondary",
+  Cool: "outline",
+  Low: "ghost",
+};
 
 export function TierBadge({ tier }: { tier: Tier }) {
-  return (
-    <span
-      className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${TIER_STYLES[tier]}`}
-    >
-      {tier}
-    </span>
-  );
+  return <Badge variant={TIER_VARIANT[tier]}>{tier}</Badge>;
 }

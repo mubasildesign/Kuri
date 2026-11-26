@@ -17,7 +17,7 @@ import {
   STORAGE_KEYS,
 } from "../constants";
 import type { AreasByCity, Lead } from "../types";
-import { db } from "../lib/firebase";
+import { getDb } from "../lib/firebase";
 import {
   loadActiveCity,
   loadAreas,
@@ -34,15 +34,15 @@ export interface UserSettings {
 }
 
 function userRef(uid: string) {
-  return doc(db, "users", uid);
+  return doc(getDb(), "users", uid);
 }
 
 function leadsCol(uid: string) {
-  return collection(db, "users", uid, "leads");
+  return collection(getDb(), "users", uid, "leads");
 }
 
 function leadRef(uid: string, leadId: string) {
-  return doc(db, "users", uid, "leads", leadId);
+  return doc(getDb(), "users", uid, "leads", leadId);
 }
 
 function normalizeLead(id: string, data: Record<string, unknown>): Lead {
@@ -183,7 +183,7 @@ export async function syncUserLeads(
   const chunkSize = 400;
   for (let i = 0; i < allWrites.length; i += chunkSize) {
     const chunk = allWrites.slice(i, i + chunkSize);
-    const batch = writeBatch(db);
+    const batch = writeBatch(getDb());
     for (const op of chunk) {
       if (op.type === "set" && op.data) {
         batch.set(leadRef(uid, op.id), op.data, { merge: true });

@@ -16,11 +16,12 @@ import {
   type User,
 } from "firebase/auth";
 import type { AuthUser } from "../types/auth";
-import { auth } from "../lib/firebase";
+import { auth, firebaseConfigured, PREVIEW_USER_ID } from "../lib/firebase";
 
 interface AuthContextValue {
   user: AuthUser | null;
   ready: boolean;
+  previewAvailable: boolean;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (
     email: string,
@@ -28,18 +29,25 @@ interface AuthContextValue {
     displayName: string,
   ) => Promise<void>;
   signOut: () => Promise<void>;
+  enterPreview: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+
+const PREVIEW_USER: AuthUser = {
+  uid: PREVIEW_USER_ID,
+  email: "",
+  name: "Local preview",
+};
+
+const MISSING_FIREBASE =
+  "Firebase is not configured. Continue in local preview, or add the VITE_FIREBASE_* keys to .env.";
 
 function toAuthUser(user: User): AuthUser {
   return {
     uid: user.uid,
     email: user.email ?? "",
-    name:
-      user.displayName?.trim() ||
-      user.email?.split("@")[0] ||
-      "User",
+    name: user.displayName?.trim() || user.email?.split("@")[0] || "User",
   };
 }
 
@@ -75,16 +83,24 @@ function mapAuthError(error: unknown): string {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [ready, setReady] = useState(false);
+  const [previewOn, setPreviewOn] = useState(false);
 
   useEffect(() => {
+    if (!firebaseConfigured || !auth) {
+      setUser(previewOn ? PREVIEW_USER : null);
+      setReady(true);
+      return;
+    }
+
     const unsub = onAuthStateChanged(auth, (next) => {
       setUser(next ? toAuthUser(next) : null);
       setReady(true);
     });
     return unsub;
-  }, []);
+  }, [previewOn]);
 
   const signIn = useCallback(async (email: string, password: string) => {
+    if (!auth) throw new Error(MISSING_FIREBASE);
     try {
       await signInWithEmailAndPassword(auth, email.trim(), password);
     } catch (error) {
@@ -94,6 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signUp = useCallback(
     async (email: string, password: string, displayName: string) => {
+      if (!auth) throw new Error(MISSING_FIREBASE);
       try {
         const cred = await createUserWithEmailAndPassword(
           auth,
@@ -110,12 +127,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
+    if (!firebaseConfigured || !auth) {
+      setPreviewOn(false);
+      setUser(null);
+      return;
+    }
     await firebaseSignOut(auth);
   }, []);
 
+  const enterPreview = useCallback(() => {
+    setPreviewOn(true);
+  }, []);
+
   const value = useMemo(
-    () => ({ user, ready, signIn, signUp, signOut }),
-    [user, ready, signIn, signUp, signOut],
+    () => ({
+      user,
+      ready,
+      previewAvailable: !firebaseConfigured,
+      signIn,
+      signUp,
+      signOut,
+      enterPreview,
+    }),
+    [user, ready, signIn, signUp, signOut, enterPreview],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

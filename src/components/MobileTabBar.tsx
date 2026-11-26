@@ -1,26 +1,25 @@
 import {
-  Binoculars,
-  ChatText,
-  House,
-  MapTrifold,
-  UsersThree,
-  type IconProps,
-} from "@phosphor-icons/react";
-import type { ComponentType } from "react";
+  LayoutDashboard,
+  Map,
+  MessageSquareText,
+  Search,
+  Users,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import type { ViewId } from "../types";
 
 interface TabItem {
   id: ViewId;
   label: string;
-  icon: ComponentType<IconProps>;
+  icon: LucideIcon;
 }
 
 const TABS: TabItem[] = [
-  { id: "dashboard", label: "Home", icon: House },
-  { id: "discover", label: "Discover", icon: Binoculars },
-  { id: "maps", label: "Maps", icon: MapTrifold },
-  { id: "tracker", label: "Leads", icon: UsersThree },
-  { id: "templates", label: "Templates", icon: ChatText },
+  { id: "dashboard", label: "Home", icon: LayoutDashboard },
+  { id: "discover", label: "Discover", icon: Search },
+  { id: "maps", label: "Maps", icon: Map },
+  { id: "tracker", label: "Leads", icon: Users },
+  { id: "templates", label: "Templates", icon: MessageSquareText },
 ];
 
 interface MobileTabBarProps {
@@ -32,7 +31,7 @@ export function MobileTabBar({ activeView, onNavigate }: MobileTabBarProps) {
   return (
     <nav
       aria-label="Primary"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
     >
       <div className="grid grid-cols-5">
         {TABS.map((tab) => {
@@ -44,15 +43,11 @@ export function MobileTabBar({ activeView, onNavigate }: MobileTabBarProps) {
               type="button"
               onClick={() => onNavigate(tab.id)}
               aria-current={active ? "page" : undefined}
-              className={`flex min-h-[3.25rem] flex-col items-center justify-center gap-0.5 px-1 pt-1.5 text-[10px] font-semibold transition-colors ${
-                active ? "text-accent" : "text-muted hover:text-ink"
+              className={`flex min-h-14 flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium ${
+                active ? "text-primary" : "text-muted-foreground"
               }`}
             >
-              <Icon
-                size={22}
-                weight={active ? "fill" : "bold"}
-                aria-hidden
-              />
+              <Icon className="size-5" aria-hidden />
               <span className="leading-none">{tab.label}</span>
             </button>
           );

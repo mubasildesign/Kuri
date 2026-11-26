@@ -1,23 +1,43 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import {
   ArrowRight,
-  BookOpenText,
-  CalendarBlank,
-  Fire,
-  WarningCircle,
-} from "@phosphor-icons/react";
-import { TierBadge } from "../components/TierBadge";
+  BookOpen,
+  CalendarDays,
+  Flame,
+  TriangleAlert,
+  UserRound,
+  Users,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { KpiCard } from "@/components/KpiCard";
+import { PageHeader } from "@/components/PageHeader";
+import { TierBadge } from "@/components/TierBadge";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardAction,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { Lead } from "../types";
 import {
   buildDashboardQueues,
   buildDashboardStats,
   scopeLeadsByCity,
 } from "../utils/followUps";
-import {
-  computePriorityScore,
-  formatScore,
-  getTier,
-} from "../utils/scoring";
+import { computePriorityScore, formatScore, getTier } from "../utils/scoring";
 
 interface DashboardViewProps {
   leads: Lead[];
@@ -26,45 +46,11 @@ interface DashboardViewProps {
   onOpenGuide: () => void;
 }
 
-function StatChip({
-  label,
-  value,
-  accent,
-  warn,
-}: {
-  label: string;
-  value: number;
-  accent?: boolean;
-  warn?: boolean;
-}) {
-  return (
-    <div
-      className={`rounded-xl border px-3 py-2.5 ${
-        warn
-          ? "border-accent/30 bg-[#FDEBEC]"
-          : accent
-            ? "border-accent/25 bg-accent/5"
-            : "border-border bg-surface"
-      }`}
-    >
-      <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
-        {label}
-      </p>
-      <p
-        className={`mt-0.5 text-xl font-semibold tabular-nums ${
-          warn || accent ? "text-accent" : "text-ink"
-        }`}
-      >
-        {value}
-      </p>
-    </div>
-  );
-}
-
 function QueueSection({
   title,
   hint,
-  icon,
+  icon: Icon,
+  tone,
   leads,
   empty,
   dateLabel,
@@ -72,83 +58,82 @@ function QueueSection({
 }: {
   title: string;
   hint: string;
-  icon: ReactNode;
+  icon: LucideIcon;
+  tone: string;
   leads: Lead[];
   empty: string;
   dateLabel?: "followUp" | "none";
   onOpenLeads: () => void;
 }) {
   return (
-    <section className="rounded-xl border border-border bg-surface">
-      <div className="flex items-start gap-3 border-b border-border px-4 py-3">
-        <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-surface-muted text-ink">
-          {icon}
-        </span>
-        <div className="min-w-0 flex-1">
-          <h3 className="font-semibold text-ink">
-            {title}
-            <span className="ml-2 text-sm font-medium text-muted">
-              {leads.length}
-            </span>
-          </h3>
-          <p className="text-xs text-muted">{hint}</p>
-        </div>
-      </div>
-
+    <Card>
+      <CardHeader className="border-b">
+        <CardTitle className="flex items-center gap-2">
+          <span className={`grid size-7 place-items-center rounded-lg ${tone}`}>
+            <Icon className="size-3.5" />
+          </span>
+          {title}
+          <Badge variant="outline">{leads.length}</Badge>
+        </CardTitle>
+        <CardDescription>{hint}</CardDescription>
+      </CardHeader>
       {leads.length === 0 ? (
-        <p className="px-4 py-5 text-sm text-muted">{empty}</p>
+        <CardContent>
+          <Empty className="border-0 p-2">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <Icon />
+              </EmptyMedia>
+              <EmptyTitle>Clear</EmptyTitle>
+              <EmptyDescription>{empty}</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        </CardContent>
       ) : (
-        <ul className="divide-y divide-border">
-          {leads.slice(0, 8).map((lead) => {
-            const score = computePriorityScore(lead.reviews, lead.presence);
-            const tier = getTier(score);
-            return (
-              <li
-                key={lead.id}
-                className="flex flex-wrap items-center gap-3 px-4 py-3"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold text-ink">{lead.name}</p>
-                  <p className="truncate text-xs text-muted">
-                    {[lead.city, lead.area].filter(Boolean).join(" · ")}
-                    {dateLabel === "followUp" && lead.nextFollowUp
-                      ? ` · Follow-up ${lead.nextFollowUp}`
-                      : null}
-                    {` · ${lead.status}`}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <TierBadge tier={tier} />
-                  <span className="hidden text-xs tabular-nums text-muted sm:inline">
-                    {formatScore(score)}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={onOpenLeads}
-                    className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-border px-2.5 text-xs font-semibold text-ink transition-colors hover:border-accent hover:text-accent"
-                  >
-                    Open
-                    <ArrowRight size={14} weight="bold" aria-hidden />
-                  </button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+        <CardContent className="px-0">
+          <ul className="flex flex-col">
+            {leads.slice(0, 8).map((lead) => {
+              const score = computePriorityScore(lead.reviews, lead.presence);
+              const tier = getTier(score);
+              return (
+                <li
+                  key={lead.id}
+                  className="flex flex-wrap items-center gap-3 border-b px-4 py-3 last:border-b-0"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium">{lead.name}</p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {[lead.city, lead.area].filter(Boolean).join(" · ")}
+                      {dateLabel === "followUp" && lead.nextFollowUp
+                        ? ` · Follow-up ${lead.nextFollowUp}`
+                        : ""}
+                      {` · ${lead.status}`}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <TierBadge tier={tier} />
+                    <span className="hidden text-xs tabular-nums text-muted-foreground sm:inline">
+                      {formatScore(score)}
+                    </span>
+                    <Button variant="ghost" size="sm" onClick={onOpenLeads}>
+                      Open
+                      <ArrowRight data-icon="inline-end" />
+                    </Button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </CardContent>
       )}
-
       {leads.length > 8 && (
-        <div className="border-t border-border px-4 py-2.5">
-          <button
-            type="button"
-            onClick={onOpenLeads}
-            className="text-xs font-semibold text-accent hover:underline"
-          >
+        <CardFooter>
+          <Button variant="link" onClick={onOpenLeads}>
             View all {leads.length} in Leads
-          </button>
-        </div>
+          </Button>
+        </CardFooter>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -161,88 +146,85 @@ export function DashboardView({
   const [cityScope, setCityScope] = useState<"active" | "all">("active");
 
   const scoped = useMemo(
-    () =>
-      scopeLeadsByCity(
-        leads,
-        cityScope === "all" ? "all" : activeCity,
-      ),
+    () => scopeLeadsByCity(leads, cityScope === "all" ? "all" : activeCity),
     [leads, cityScope, activeCity],
   );
 
   const stats = useMemo(() => buildDashboardStats(scoped), [scoped]);
   const queues = useMemo(() => buildDashboardQueues(scoped), [scoped]);
-
-  const scopeLabel =
-    cityScope === "all" ? "All cities" : activeCity;
+  const scopeLabel = cityScope === "all" ? "All cities" : activeCity;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-2xl font-semibold text-ink">Today&apos;s work</h2>
-          <p className="mt-1 text-sm text-muted">
+    <div className="mx-auto flex max-w-5xl flex-col gap-6">
+      <PageHeader
+        title="Today's work"
+        description={
+          <>
             Follow-ups and Hot prospects for{" "}
-            <span className="font-medium text-accent">{scopeLabel}</span>.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-lg border border-border bg-surface p-0.5 text-sm">
-            <button
-              type="button"
-              onClick={() => setCityScope("active")}
-              className={`rounded-md px-3 py-1.5 font-semibold transition-colors ${
-                cityScope === "active"
-                  ? "bg-ink text-on-ink"
-                  : "text-muted hover:text-ink"
-              }`}
+            <span className="font-medium text-foreground">{scopeLabel}</span>.
+          </>
+        }
+        actions={
+          <>
+            <ToggleGroup
+              type="single"
+              value={cityScope}
+              variant="outline"
+              spacing={0}
+              onValueChange={(value) => {
+                if (value === "active" || value === "all") setCityScope(value);
+              }}
             >
-              {activeCity}
-            </button>
-            <button
-              type="button"
-              onClick={() => setCityScope("all")}
-              className={`rounded-md px-3 py-1.5 font-semibold transition-colors ${
-                cityScope === "all"
-                  ? "bg-ink text-on-ink"
-                  : "text-muted hover:text-ink"
-              }`}
-            >
-              All cities
-            </button>
-          </div>
-          <button
-            type="button"
-            onClick={onOpenLeads}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-accent px-3 text-sm font-semibold text-on-accent hover:bg-accent-hover"
-          >
-            Open Leads
-            <ArrowRight size={16} weight="bold" aria-hidden />
-          </button>
-        </div>
+              <ToggleGroupItem value="active">{activeCity}</ToggleGroupItem>
+              <ToggleGroupItem value="all">All cities</ToggleGroupItem>
+            </ToggleGroup>
+            <Button onClick={onOpenLeads}>
+              Open Leads
+              <ArrowRight data-icon="inline-end" />
+            </Button>
+          </>
+        }
+      />
+
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <KpiCard label="Total" value={stats.total} icon={Users} tone="ink" />
+        <KpiCard label="Hot" value={stats.hot} icon={Flame} tone="clay" />
+        <KpiCard
+          label="Overdue"
+          value={stats.overdue}
+          icon={TriangleAlert}
+          tone="rose"
+        />
+        <KpiCard
+          label="Due today"
+          value={stats.dueToday}
+          icon={CalendarDays}
+          tone="gold"
+        />
+        <KpiCard
+          label="Not contacted"
+          value={stats.notContacted}
+          icon={UserRound}
+          tone="teal"
+        />
       </div>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-        <StatChip label="Total" value={stats.total} />
-        <StatChip label="Hot" value={stats.hot} accent />
-        <StatChip label="Overdue" value={stats.overdue} warn={stats.overdue > 0} />
-        <StatChip label="Due today" value={stats.dueToday} accent={stats.dueToday > 0} />
-        <StatChip label="Not contacted" value={stats.notContacted} />
-      </div>
-
-      <div className="space-y-4">
+      <div className="flex flex-col gap-4">
         <QueueSection
           title="Overdue follow-ups"
           hint="Past due dates that still need a reply or next step."
-          icon={<WarningCircle size={18} weight="bold" aria-hidden />}
+          icon={TriangleAlert}
+          tone="bg-[#fde2e6] text-[#9f1239]"
           leads={queues.overdue}
-          empty="No overdue follow-ups. Nice."
+          empty="No overdue follow-ups."
           dateLabel="followUp"
           onOpenLeads={onOpenLeads}
         />
         <QueueSection
           title="Due today"
           hint="Scheduled for today. Work these before the day ends."
-          icon={<CalendarBlank size={18} weight="bold" aria-hidden />}
+          icon={CalendarDays}
+          tone="bg-[#efe4c8] text-[#8a6418]"
           leads={queues.dueToday}
           empty="Nothing due today."
           dateLabel="followUp"
@@ -251,7 +233,8 @@ export function DashboardView({
         <QueueSection
           title="Hot, not contacted"
           hint="Highest priority gaps you have not reached yet."
-          icon={<Fire size={18} weight="bold" aria-hidden />}
+          icon={Flame}
+          tone="bg-[#f8e4dc] text-[#b54432]"
           leads={queues.hotNotContacted}
           empty="No Hot leads waiting for first contact."
           dateLabel="none"
@@ -259,19 +242,20 @@ export function DashboardView({
         />
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-border bg-surface px-4 py-3">
-        <p className="text-sm text-muted">
-          New here? Skim the short guide for the prospecting workflow.
-        </p>
-        <button
-          type="button"
-          onClick={onOpenGuide}
-          className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border px-3 text-sm font-semibold text-ink transition-colors hover:border-accent hover:text-accent"
-        >
-          <BookOpenText size={16} weight="bold" aria-hidden />
-          How to use Kuri
-        </button>
-      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>New to Kuri?</CardTitle>
+          <CardDescription>
+            Skim the short guide for the prospecting workflow.
+          </CardDescription>
+          <CardAction>
+            <Button variant="outline" onClick={onOpenGuide}>
+              <BookOpen data-icon="inline-start" />
+              How to use Kuri
+            </Button>
+          </CardAction>
+        </CardHeader>
+      </Card>
     </div>
   );
 }

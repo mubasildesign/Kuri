@@ -1,4 +1,18 @@
 import { useMemo, useState } from "react";
+import { Copy } from "lucide-react";
+import { ChoiceSelect } from "@/components/ChoiceSelect";
+import { PageHeader } from "@/components/PageHeader";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { useToast } from "../hooks/useToast";
 import type { Lead } from "../types";
 
@@ -160,7 +174,7 @@ export function TemplatesView({ activeCity, leads }: TemplatesViewProps) {
     [leads, activeCity],
   );
 
-  const [selectedLeadId, setSelectedLeadId] = useState("");
+  const [selectedLeadId, setSelectedLeadId] = useState("manual");
   const [fields, setFields] = useState<PersonalizeFields>({
     ...EMPTY_FIELDS,
     city: activeCity,
@@ -169,7 +183,7 @@ export function TemplatesView({ activeCity, leads }: TemplatesViewProps) {
   const [prevCity, setPrevCity] = useState(activeCity);
   if (prevCity !== activeCity) {
     setPrevCity(activeCity);
-    setSelectedLeadId("");
+    setSelectedLeadId("manual");
     setFields((f) => ({ ...f, city: activeCity }));
   }
 
@@ -199,15 +213,12 @@ export function TemplatesView({ activeCity, leads }: TemplatesViewProps) {
     toast("Copied");
   }
 
-  const fieldInputs: {
-    key: keyof PersonalizeFields;
-    label: string;
-  }[] = [
+  const fieldInputs: { key: keyof PersonalizeFields; label: string }[] = [
     { key: "ownerName", label: "Owner name" },
     { key: "businessName", label: "Business name" },
     { key: "area", label: "Area" },
     { key: "city", label: "City" },
-    { key: "reviews", label: "Reviews (X)" },
+    { key: "reviews", label: "Reviews" },
     { key: "category", label: "Category" },
     { key: "yourName", label: "Your name" },
     { key: "company", label: "Company" },
@@ -215,96 +226,103 @@ export function TemplatesView({ activeCity, leads }: TemplatesViewProps) {
   ];
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <div>
-        <h2 className="text-2xl font-semibold text-ink">Templates</h2>
-        <p className="mt-1 text-sm text-muted">
-          Outreach for{" "}
-          <span className="font-medium text-accent">{activeCity}</span> as a{" "}
-          <strong className="font-medium text-ink">digital growth partner</strong>:
-          websites, apps, software, SEO/AEO, marketing, and AI. CTA: free digital
-          snapshot.
-        </p>
-      </div>
+    <div className="mx-auto flex max-w-6xl flex-col gap-6">
+      <PageHeader
+        title="Templates"
+        description={
+          <>
+            Outreach for{" "}
+            <span className="font-medium text-foreground">{activeCity}</span>{" "}
+            as a digital growth partner. The ask is a free digital snapshot.
+          </>
+        }
+      />
 
-      <section className="rounded-xl border border-border bg-surface p-4">
-        <h3 className="font-semibold text-ink">Services you can mention</h3>
-        <p className="mt-2 text-sm leading-relaxed text-muted">
-          Website and web apps · Mobile / desktop applications · Internal and
-          external software · Digital marketing · SEO · AEO (AI search
-          visibility) · AI integration and automation · Lead systems / CRM-style
-          tools
-        </p>
-      </section>
+      <div className="grid items-start gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
+        <Card className="lg:sticky lg:top-0">
+          <CardHeader>
+            <CardTitle>Personalize</CardTitle>
+            <CardDescription>
+              Fill these once. Every template below updates.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <FieldGroup>
+              <Field>
+                <FieldLabel>Pick a lead</FieldLabel>
+                <ChoiceSelect
+                  ariaLabel="Pick a lead"
+                  value={selectedLeadId}
+                  onValueChange={applyLead}
+                  options={[
+                    { value: "manual", label: "Type values manually" },
+                    ...cityLeads.map((lead) => ({
+                      value: lead.id,
+                      label: lead.area ? `${lead.name} · ${lead.area}` : lead.name,
+                    })),
+                  ]}
+                />
+              </Field>
+              {fieldInputs.map(({ key, label }) => (
+                <Field key={key}>
+                  <FieldLabel htmlFor={`tpl-${key}`}>{label}</FieldLabel>
+                  <Input
+                    id={`tpl-${key}`}
+                    value={fields[key]}
+                    onChange={(e) => setField(key, e.target.value)}
+                  />
+                </Field>
+              ))}
+            </FieldGroup>
+          </CardContent>
+        </Card>
 
-      <section className="rounded-xl border border-border bg-surface p-4">
-        <h3 className="font-semibold text-ink">Personalize</h3>
-        <div className="mt-3">
-          <label className="block text-xs font-medium text-muted">
-            Pick a lead ({activeCity})
-          </label>
-          <select
-            value={selectedLeadId}
-            onChange={(e) => applyLead(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm outline-none focus:border-accent"
-          >
-            <option value="">Type values manually…</option>
-            {cityLeads.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.name}
-                {l.area ? ` · ${l.area}` : ""}
-              </option>
-            ))}
-          </select>
+        <div className="flex flex-col gap-4">
+          <Card size="sm">
+            <CardHeader>
+              <CardTitle>Services you can mention</CardTitle>
+              <CardDescription>
+                Website and web apps, mobile and desktop applications, internal
+                and external software, digital marketing, SEO, AEO, AI
+                integration, and lead systems.
+              </CardDescription>
+            </CardHeader>
+          </Card>
+
+          {TEMPLATES.map((tpl) => {
+            const subject = tpl.subject
+              ? fillTemplate(tpl.subject, fields)
+              : undefined;
+            const body = fillTemplate(tpl.body, fields);
+            const full = subject ? `Subject: ${subject}\n\n${body}` : body;
+            return (
+              <Card key={tpl.id}>
+                <CardHeader>
+                  <CardTitle>{tpl.title}</CardTitle>
+                  {subject ? (
+                    <CardDescription>Subject: {subject}</CardDescription>
+                  ) : null}
+                  <CardAction>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => copyText(full)}
+                    >
+                      <Copy data-icon="inline-start" />
+                      Copy
+                    </Button>
+                  </CardAction>
+                </CardHeader>
+                <CardContent>
+                  <pre className="whitespace-pre-wrap rounded-lg bg-muted p-3 text-sm leading-relaxed">
+                    {body}
+                  </pre>
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {fieldInputs.map(({ key, label }) => (
-            <label key={key} className="block text-xs font-medium text-muted">
-              {label}
-              <input
-                value={fields[key]}
-                onChange={(e) => setField(key, e.target.value)}
-                className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm font-normal text-ink outline-none focus:border-accent"
-              />
-            </label>
-          ))}
-        </div>
-      </section>
-
-      <div className="space-y-4">
-        {TEMPLATES.map((tpl) => {
-          const subject = tpl.subject
-            ? fillTemplate(tpl.subject, fields)
-            : undefined;
-          const body = fillTemplate(tpl.body, fields);
-          const full = subject ? `Subject: ${subject}\n\n${body}` : body;
-          return (
-            <article
-              key={tpl.id}
-              className="rounded-xl border border-border bg-surface p-4"
-            >
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-semibold text-ink">{tpl.title}</h3>
-                <button
-                  type="button"
-                  onClick={() => copyText(full)}
-                  className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-accent hover:bg-surface-muted"
-                >
-                  Copy
-                </button>
-              </div>
-              {subject && (
-                <p className="mb-2 text-sm">
-                  <span className="font-medium text-muted">Subject: </span>
-                  <span className="text-ink">{subject}</span>
-                </p>
-              )}
-              <pre className="whitespace-pre-wrap rounded-lg bg-surface-muted p-3 text-sm leading-relaxed text-ink">
-                {body}
-              </pre>
-            </article>
-          );
-        })}
       </div>
     </div>
   );

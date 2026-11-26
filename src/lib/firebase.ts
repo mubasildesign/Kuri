@@ -1,6 +1,6 @@
-import { initializeApp } from "firebase/app";
-import { getAuth } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
+import { initializeApp, type FirebaseApp } from "firebase/app";
+import { getAuth, type Auth } from "firebase/auth";
+import { getFirestore, type Firestore } from "firebase/firestore";
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -11,19 +11,29 @@ const firebaseConfig = {
   appId: import.meta.env.VITE_FIREBASE_APP_ID,
 };
 
-function assertConfig() {
-  const missing = Object.entries(firebaseConfig)
-    .filter(([, value]) => !value)
-    .map(([key]) => key);
-  if (missing.length > 0) {
-    throw new Error(
-      `Missing Firebase config: ${missing.join(", ")}. Copy .env.example to .env.`,
-    );
-  }
+export const firebaseConfigured = Object.values(firebaseConfig).every(
+  (value) => typeof value === "string" && value.length > 0,
+);
+
+export const PREVIEW_USER_ID = "local-preview";
+
+let firebaseApp: FirebaseApp | null = null;
+let auth: Auth | null = null;
+let firestore: Firestore | null = null;
+
+if (firebaseConfigured) {
+  firebaseApp = initializeApp(firebaseConfig);
+  auth = getAuth(firebaseApp);
+  firestore = getFirestore(firebaseApp);
 }
 
-assertConfig();
+export function getDb(): Firestore {
+  if (!firestore) {
+    throw new Error(
+      "Firebase is not configured. Copy .env.example to .env and add the VITE_FIREBASE_* keys.",
+    );
+  }
+  return firestore;
+}
 
-export const firebaseApp = initializeApp(firebaseConfig);
-export const auth = getAuth(firebaseApp);
-export const db = getFirestore(firebaseApp);
+export { firebaseApp, auth };

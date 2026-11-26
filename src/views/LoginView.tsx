@@ -1,10 +1,25 @@
 import { useState, type FormEvent } from "react";
+import { Eye, EyeOff } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useAuth } from "../hooks/AuthProvider";
 
 type Mode = "signin" | "signup";
 
 export function LoginView() {
-  const { signIn, signUp } = useAuth();
+  const { signIn, signUp, previewAvailable, enterPreview } = useAuth();
   const [mode, setMode] = useState<Mode>("signin");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -34,140 +49,149 @@ export function LoginView() {
   }
 
   return (
-    <div className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-page px-4 py-10">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(237,37,78,0.12),_transparent_55%),radial-gradient(ellipse_at_bottom_right,_rgba(249,220,92,0.18),_transparent_45%)]"
-      />
-
-      <div className="relative w-full max-w-md rounded-2xl border border-border bg-surface p-6 shadow-[0_20px_50px_rgba(1,25,54,0.08)] sm:p-8">
-        <div className="flex flex-col items-center text-center">
+    <div className="grid min-h-dvh place-items-center bg-background px-4 py-10">
+      <Card className="w-full max-w-md">
+        <CardHeader className="items-center justify-items-center text-center">
           <img
-            src="/kuri-logo.jpg"
+            src="/kuri-logo.png"
             alt="Kuri"
-            className="h-12 w-auto object-contain sm:h-14"
+            className="mx-auto block h-12 w-auto bg-transparent object-contain"
           />
-          <h1 className="mt-5 text-2xl font-semibold tracking-tight text-ink">
+          <CardTitle className="text-2xl">
             {mode === "signin" ? "Sign in to Kuri" : "Create your account"}
-          </h1>
-          <p className="mt-2 text-sm leading-relaxed text-muted">
-            Your leads and cities sync to your account across devices.
-          </p>
-        </div>
-
-        <div className="mt-6 inline-flex w-full rounded-lg border border-border bg-page p-0.5 text-sm">
-          <button
-            type="button"
-            onClick={() => {
-              setMode("signin");
-              setError(null);
-            }}
-            className={`flex-1 rounded-md px-3 py-2 font-semibold transition-colors ${
-              mode === "signin"
-                ? "bg-ink text-on-ink"
-                : "text-muted hover:text-ink"
-            }`}
-          >
-            Sign in
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode("signup");
-              setError(null);
-            }}
-            className={`flex-1 rounded-md px-3 py-2 font-semibold transition-colors ${
-              mode === "signup"
-                ? "bg-ink text-on-ink"
-                : "text-muted hover:text-ink"
-            }`}
-          >
-            Create account
-          </button>
-        </div>
-
-        <form onSubmit={onSubmit} className="mt-5 space-y-3">
-          {mode === "signup" && (
-            <label className="block text-left text-xs font-medium text-muted">
-              Your name
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Mubasil"
-                autoComplete="name"
-                className="mt-1 w-full rounded-lg border border-border px-3 py-2.5 text-sm font-normal text-ink outline-none focus:border-accent"
-              />
-            </label>
+          </CardTitle>
+          <CardDescription>
+            Research, qualify, and convert Tamil Nadu businesses that need a
+            stronger digital presence.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          {previewAvailable && (
+            <Alert>
+              <AlertTitle>Local preview</AlertTitle>
+              <AlertDescription>
+                Firebase keys are not in this folder yet. You can walk the
+                full workspace with sample leads, then sign in once .env is
+                ready.
+              </AlertDescription>
+            </Alert>
           )}
 
-          <label className="block text-left text-xs font-medium text-muted">
-            Email
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              autoComplete="email"
-              required
-              className="mt-1 w-full rounded-lg border border-border px-3 py-2.5 text-sm font-normal text-ink outline-none focus:border-accent"
-            />
-          </label>
+          <ToggleGroup
+            type="single"
+            value={mode}
+            onValueChange={(value) => {
+              if (value === "signin" || value === "signup") {
+                setMode(value);
+                setError(null);
+              }
+            }}
+            variant="outline"
+            className="w-full"
+            spacing={0}
+          >
+            <ToggleGroupItem value="signin" className="flex-1">
+              Sign in
+            </ToggleGroupItem>
+            <ToggleGroupItem value="signup" className="flex-1">
+              Create account
+            </ToggleGroupItem>
+          </ToggleGroup>
 
-          <label className="block text-left text-xs font-medium text-muted">
-            Password
-            <div className="mt-1 flex gap-2">
-              <input
-                type={showPassword ? "text" : "password"}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={
-                  mode === "signup" ? "At least 6 characters" : "Your password"
-                }
-                autoComplete={
-                  mode === "signup" ? "new-password" : "current-password"
-                }
-                required
-                minLength={mode === "signup" ? 6 : undefined}
-                className="min-w-0 flex-1 rounded-lg border border-border px-3 py-2.5 text-sm font-normal text-ink outline-none focus:border-accent"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((v) => !v)}
-                className="rounded-lg border border-border px-3 py-2 text-sm font-medium text-muted hover:text-ink"
-              >
-                {showPassword ? "Hide" : "Show"}
-              </button>
-            </div>
-          </label>
-
-          {error && (
-            <p
-              role="alert"
-              className="rounded-lg border border-accent/30 bg-[#FDEBEC] px-3 py-2 text-left text-sm text-accent"
+          <form onSubmit={onSubmit}>
+            <FieldGroup>
+              {mode === "signup" && (
+                <Field>
+                  <FieldLabel htmlFor="name">Your name</FieldLabel>
+                  <Input
+                    id="name"
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="e.g. Mubasil"
+                    autoComplete="name"
+                  />
+                </Field>
+              )}
+              <Field>
+                <FieldLabel htmlFor="email">Email</FieldLabel>
+                <Input
+                  id="email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  autoComplete="email"
+                  required
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="password">Password</FieldLabel>
+                <div className="flex gap-2">
+                  <Input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={
+                      mode === "signup"
+                        ? "At least 6 characters"
+                        : "Your password"
+                    }
+                    autoComplete={
+                      mode === "signup" ? "new-password" : "current-password"
+                    }
+                    required
+                    minLength={mode === "signup" ? 6 : undefined}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-pressed={showPassword}
+                  >
+                    {showPassword ? (
+                      <EyeOff data-icon="inline-start" />
+                    ) : (
+                      <Eye data-icon="inline-start" />
+                    )}
+                    {showPassword ? "Hide" : "Show"}
+                  </Button>
+                </div>
+              </Field>
+              {error && (
+                <Alert variant="destructive">
+                  <AlertTitle>Could not continue</AlertTitle>
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              )}
+              <Button type="submit" disabled={busy} className="w-full">
+                {busy ? <Spinner data-icon="inline-start" /> : null}
+                {busy
+                  ? "Please wait"
+                  : mode === "signin"
+                    ? "Sign in"
+                    : "Create account"}
+              </Button>
+            </FieldGroup>
+          </form>
+        </CardContent>
+        <CardFooter className="flex-col gap-3">
+          {previewAvailable && (
+            <Button
+              type="button"
+              variant="secondary"
+              className="w-full"
+              onClick={enterPreview}
             >
-              {error}
-            </p>
+              Continue with sample leads
+            </Button>
           )}
-
-          <button
-            type="submit"
-            disabled={busy}
-            className="w-full rounded-lg bg-accent px-3 py-2.5 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover disabled:opacity-60"
-          >
-            {busy
-              ? "Please wait…"
-              : mode === "signin"
-                ? "Sign in"
-                : "Create account"}
-          </button>
-        </form>
-
-        <p className="mt-5 text-center text-xs text-muted">
-          Secured with Firebase Authentication. Each account has its own private
-          lead pipeline.
-        </p>
-      </div>
+          <p className="text-center text-xs text-muted-foreground">
+            Accounts use Firebase. Each login keeps its own lead pipeline.
+          </p>
+        </CardFooter>
+      </Card>
     </div>
   );
 }

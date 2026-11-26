@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="./public/kuri-logo.jpg" alt="Kuri" width="220" />
+  <img src="./public/kuri-logo.png" alt="Kuri" width="220" />
 
   <h3>Research. Qualify. Convert.</h3>
 
@@ -31,7 +31,7 @@ into a focused outreach pipeline.
 - **Qualify automatically** using review strength and digital-presence gaps
 - **Track every conversation** from first contact to won or lost
 - **Start outreach faster** with ready-to-personalize WhatsApp, call, and email copy
-- **Keep ownership of your data** with browser-only storage and CSV export
+- **Keep ownership of your data** with a private Firebase account, or a local preview that saves nothing
 
 ## The workflow
 
@@ -83,16 +83,17 @@ add, rename, or remove locations as your territory grows.
 You need [Node.js](https://nodejs.org/) 20.19+ or 22.12+.
 
 ```bash
-git clone <your-repository-url>
-cd tn-outreach-tracker
+cd Kuri-main
 npm install
 npm run dev
 ```
 
 Open [http://localhost:5173](http://localhost:5173).
 
-Create an account with **email + password**. Your leads, cities, areas, active
-city, and Places API key sync to Firebase under your user.
+Without a `.env` file, Kuri opens a **local preview** with sample leads. Nothing
+is saved. Copy `.env.example` to `.env` and fill in your Firebase keys to sign
+in for real. Each account keeps its own leads, cities, areas, active city, and
+Places API key.
 
 ## Firebase setup
 
@@ -150,8 +151,8 @@ live in Cloud Firestore and are readable/writable only by that signed-in user
 - **Firebase Auth + Firestore** for accounts and per-user sync
 - **React 19 + TypeScript** for the application
 - **Vite 8** for development and production builds
-- **Tailwind CSS 4** for the interface
-- **Phosphor Icons** for iconography
+- **Tailwind CSS 4** and **shadcn/ui** for the interface
+- **Lucide** for iconography
 - **Papa Parse** for CSV import and export
 - **Vitest + Testing Library** for tests
 - **oxlint** for static analysis
@@ -171,10 +172,12 @@ npm run lint       # Check the code with oxlint
 
 ```text
 src/
-├── components/    # Header, sidebar, city manager, and tier UI
-├── hooks/         # Toast state and presentation
-├── utils/         # Places API, scoring, storage, and CSV helpers
-├── views/         # Guide, Discover, Maps, Leads, and Templates
+├── components/    # Sidebar, header, KPI cards, city manager, and tier UI
+├── hooks/         # Auth and toasts
+├── lib/           # Firebase setup and preview mode
+├── preview/       # Sample leads used when Firebase is not configured
+├── utils/         # Places API, scoring, Firestore sync, and CSV helpers
+├── views/         # Login, Dashboard, Guide, Discover, Maps, Leads, Templates
 ├── constants.ts   # Cities, areas, categories, and defaults
 ├── types.ts       # Shared domain types
 └── App.tsx        # Application state and view composition
